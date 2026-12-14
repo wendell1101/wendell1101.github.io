@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wendell Suazo — Interactive CV</title>
+    <link rel="icon" href="img/my_logo.png" type="image/png" sizes="16x16">
+    <style>
+        /* ============================================================
+           Design tokens
+           ============================================================ */
+        :root {
+            --accent: #16a34a;
+            --accent-dark: #15803d;
+            --ink: #1f2937;
+            --ink-soft: #4b5563;
+            --muted: #6b7280;
+            --line: #e5e7eb;
+            --bg: #f3f4f6;
+            --paper: #ffffff;
+            --toolbar: #111827;
+            --danger: #dc2626;
+            --radius: 10px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, .12);
+            --paper-w: 820px;
+            --font: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: var(--font);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ============================================================
+           Toolbar
+           ============================================================ */
+        .toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 18px;
+            background: var(--toolbar);
+            color: #fff;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .25);
+        }
+
+        .toolbar .brand {
+            font-weight: 700;
+            letter-spacing: .3px;
+            margin-right: auto;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+        }
+
+        .toolbar .brand small {
+            font-weight: 400;
+            color: #9ca3af;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid transparent;
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background .15s ease, transform .05s ease, border-color .15s;
+        }
+
+        .btn:hover { background: #374151; }
+        .btn:active { transform: translateY(1px); }
+        .btn.primary { background: var(--accent); color: #fff; }
+        .btn.primary:hover { background: var(--accent-dark); }
+        .btn.ghost { background: transparent; border-color: #374151; }
+        .btn.ghost:hover { background: #1f2937; }
+        .btn.ghost.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+        .segmented {
+            display: inline-flex;
+            background: #1f2937;
+            border-radius: 9px;
+            padding: 3px;
+            gap: 3px;
+        }
+        .segmented .btn { background: transparent; border: none; }
+        .segmented .btn.active { background: var(--accent); color: #fff; }
+
+        /* ============================================================
+           Page / paper
+           ============================================================ */
+        .stage {
+            padding: 28px 16px 80px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .paper {
+            width: 100%;
+            max-width: var(--paper-w);
+            background: var(--paper);
+            box-shadow: var(--shadow);
+            border-radius: 6px;
+            padding: 48px 54px;
+        }
+
+        /* Print pagination: the preview is wrapped in a table whose thead/tfoot
+           repeat on every printed page, so continuation pages after a break get
+           the same top/bottom gap. Invisible (zero height) on screen. */
+        .sheet { width: 100%; border-collapse: collapse; }
+        .sheet td { padding: 0; border: 0; vertical-align: top; }
+        .page-space { height: 0; }
+
+        /* ---- Document typography (preview) ---- */
+        .cv-name {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: .5px;
+            margin: 0 0 4px;
+            text-transform: uppercase;
+            color: var(--ink);
+        }
+
+        .cv-contact {
+            font-size: 12.5px;
+            color: var(--ink-soft);
+            line-height: 1.6;
+            margin-bottom: 18px;
+        }
+        .cv-contact a { color: var(--accent-dark); text-decoration: none; }
+        .cv-contact a:hover { text-decoration: underline; }
+
+        .cv-section { margin-top: 20px; }
+
+        .cv-section-title {
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--ink);
+            border-bottom: 2px solid var(--line);
+            padding-bottom: 4px;
+            margin: 0 0 10px;
+        }
+
+        .skill-row, .edu-row { font-size: 13px; line-height: 1.6; margin-bottom: 4px; }
+        .skill-row .label, .edu-row .label { font-weight: 700; color: var(--accent-dark); }
+
+        .job { margin-bottom: 14px; }
+        .job-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+        }
+        .job-title { font-size: 13.5px; }
+        .job-title .company { font-weight: 800; color: var(--accent-dark); }
+        .job-title .role { font-style: italic; color: var(--ink); }
+        .job-period { font-size: 12.5px; font-weight: 700; font-style: italic; color: var(--ink-soft); white-space: nowrap; }
+        .job ul { margin: 6px 0 0; padding-left: 20px; }
+        .job li { font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); margin-bottom: 3px; }
+
+        /* ============================================================
+           Editor
+           ============================================================ */
+        .editor { width: 100%; max-width: var(--paper-w); }
+
+        .card {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .04);
+        }
+
+        .card-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+            color: var(--ink);
+            margin: 0 0 14px;
+        }
+
+        .field { margin-bottom: 10px; }
+        .field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        input[type="text"], textarea {
+            width: 100%;
+            font-family: var(--font);
+            font-size: 13px;
+            color: var(--ink);
+            padding: 9px 11px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fafafa;
+            transition: border-color .15s, background .15s;
+            resize: vertical;
+        }
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: #fff;
+            box-shadow: 0 0 0 3px rgba(22, 163, 74, .12);
+        }
+
+        .entry {
+            border: 1px dashed var(--line);
+            border-radius: 9px;
+            padding: 14px;
+            margin-bottom: 12px;
+            background: #fcfdfc;
+        }
+        .entry-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+        .entry-head .tag {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .entry-controls { display: inline-flex; gap: 6px; flex: 0 0 auto; }
+
+        .bullet-row {
+            display: flex;
+            gap: 8px;
+            align-items: flex-start;
+            margin-bottom: 7px;
+        }
+        .bullet-row textarea { min-height: 38px; }
+
+        .icon-btn {
+            flex: 0 0 auto;
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--danger);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background .15s, border-color .15s;
+        }
+        .icon-btn:hover { background: #fef2f2; border-color: var(--danger); }
+        .icon-btn.move { color: var(--ink-soft); font-size: 14px; }
+        .icon-btn.move:hover { background: #f3f4f6; border-color: var(--muted); }
+        .icon-btn:disabled { opacity: .3; cursor: not-allowed; }
+        .icon-btn:disabled:hover { background: #fff; border-color: var(--line); }
+
+        .add-btn {
+            border: 1px dashed var(--accent);
+            background: #f0fdf4;
+            color: var(--accent-dark);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background .15s;
+        }
+        .add-btn:hover { background: #dcfce7; }
+        .add-btn.block { display: block; width: 100%; margin-top: 4px; }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: var(--toolbar);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s, transform .2s;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ============================================================
+           Print  →  PDF
+           ============================================================ */
+        /* margin:0 removes the browser's auto date/title/url headers & footers */
+        @page { size: A4; margin: 0; }
+
+        @media print {
+            html, body { background: #fff; }
+            .toolbar, .toast, .editor { display: none !important; }
+            .stage { padding: 0; }
+            .paper {
+                box-shadow: none;
+                border-radius: 0;
+                max-width: none;
+                width: 100%;
+                /* Only horizontal padding — the vertical gap on every page is
+                   supplied by the repeating thead/tfoot spacers below. */
+                padding: 0 15mm;
+            }
+            /* Repeated on every printed page → top & bottom gap after a break. */
+            .page-space { height: 13mm; }
+            /* Keep each job together, but let sections flow across pages
+               so there are no large gaps before a page break. */
+            .job { page-break-inside: avoid; break-inside: avoid; }
+            .cv-section-title { page-break-after: avoid; break-after: avoid; }
+            .cv-section { page-break-inside: auto; break-inside: auto; }
+            a { color: var(--accent-dark) !important; }
+        }
+
+        @media (max-width: 680px) {
+            .paper { padding: 28px 22px; }
+            .grid-2, .grid-3 { grid-template-columns: 1fr; }
+            .job-head { flex-direction: column; }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="toolbar">
+        <div class="brand">
+            📄 Interactive CV <small>&nbsp;·&nbsp; auto-saved locally</small>
+        </div>
+
+        <div class="segmented" role="tablist">
+            <button class="btn active" id="tab-preview" type="button">👁 Preview</button>
+            <button class="btn" id="tab-edit" type="button">✏️ Edit</button>
+        </div>
+
+        <button class="btn primary" id="export-pdf" type="button">⬇ PDF</button>
+        <button class="btn" id="export-word" type="button">⬇ Word</button>
+        <button class="btn ghost" id="reset" type="button">↺ Reset</button>
+    </header>
+
+    <main class="stage">
+        <section class="paper" id="preview"></section>
+        <section class="editor" id="editor" hidden></section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+    (function () {
+        "use strict";
+
+        var STORAGE_KEY = "wendell-cv-2026";
+
+        /* ------------------------------------------------------------
+           Default data  (source of truth — mirrors the 2026 CV)
+           ------------------------------------------------------------ */
+        var DEFAULT_DATA = {
+            name: "Wendell Chan Suazo",
+            contact: {
+                email: "wendellchansuazo11@gmail.com",
+                github: "https://github.com/wendell1101",
+                linkedin: "https://www.linkedin.com/in/wendell-suazo-8339251aa/",
+                phone: "09959768531",
+                website: "https://wendell1101.github.io/"
+            },
+            education: [
+                { school: "Polytechnic University of the Philippines - BS", detail: "Information Technology: President/Dean's Lister" }
+            ],
+            skills: [
+                { label: "Programming Languages", items: "PHP, JavaScript, TypeScript, SQL, HTML, CSS, SASS" },
+                { label: "Frameworks & Libraries", items: "Laravel, Symfony, CodeIgniter, Magento 2, Vue.js, Livewire, jQuery, Bootstrap, Tailwind CSS" },
+                { label: "Databases", items: "MySQL, PostgreSQL, SQLite, Supabase" },
+                { label: "AI & Modern Tech", items: "Claude Code, Cursor AI, Gitlab Duo, Google Vertex AI, Google Document AI, OCR, Large Language Models (LLMs), GPT, Gemini" },
+                { label: "Developer Tools", items: "Git, GitHub, Docker, Visual Studio Code, PHPUnit, Laravel Dusk, Vitest, Cypress" },
+                { label: "Architecture & Patterns", items: "REST APIs, Domain-Driven Design (DDD), CQRS, MVC" },
+                { label: "Cloud and backend services", items: "Supabase, AWS" }
+            ],
+            experience: [
+                {
+                    company: "ASWHITE Global", role: "Software Engineer", location: "Pasig City (Remote)", period: "Feb 2026 - Present",
+                    bullets: [
+                        "Develop and maintain full-stack web applications using Laravel and Vue.js, delivering features across both frontend and backend.",
+                        "Design and implement background job processing using Laravel Queues, Scheduler, and Cron Jobs to improve application performance and automate asynchronous workflows.",
+                        "Build and maintain Docker-based development environments to ensure consistent deployment and efficient team collaboration.",
+                        "Utilized Claude Code and GitLab Duo to improve development efficiency by assisting with complex feature implementation, bug investigation, and code optimization.",
+                        "Develop and enhance telecommunications (Telco) platform features supporting customer account management and service operations.",
+                        "Implement data migration processes for customer accounts, account balances, subscription plans, and other business-critical data with a focus on data integrity and accuracy.",
+                        "Design and develop analytics dashboards to provide operational visibility, monitor key metrics, and support data-driven decision-making.",
+                        "Build audit logging solutions to improve system traceability, user activity monitoring, and compliance.",
+                        "Design and develop RESTful APIs and integrate backend services with frontend applications.",
+                        "Participate in code reviews, bug fixing, performance optimization, and the implementation of new features following software development best practices."
+                    ]
+                },
+                {
+                    company: "Narrasoft", role: "Vue.js Developer", location: "Pasig City (Remote)", period: "Nov 2025 - Feb 2026",
+                    bullets: [
+                        "Built reactive front-end features using Vue.js and TypeScript, modernizing legacy modules and developing new system components.",
+                        "Engineered backend logic and authentication via Supabase, implementing Row Level Security (RLS) for secure access control.",
+                        "Utilized Claude Code and Cursor AI to improve development efficiency by assisting with complex feature implementation, bug investigation, and code optimization.",
+                        "Optimized PostgreSQL data storage and schema design to enhance application performance and query efficiency."
+                    ]
+                },
+                {
+                    company: "Narrasoft", role: "PHP Developer", location: "Pasig City (Remote)", period: "Apr 2025 - Nov 2025",
+                    bullets: [
+                        "Automated document workflows by integrating Google Vertex AI, OCR, and LLMs, achieving 85%+ accuracy and 70% less manual entry.",
+                        "Upgraded Google Document AI integrations, successfully boosting data extraction accuracy from 75% to 92%.",
+                        "Architected scalable systems using DDD and CQRS patterns to decouple read/write operations for better maintainability.",
+                        "Streamlined background processing by designing Laravel queue schedulers and cron jobs for asynchronous tasks.",
+                        "Reduced analytics latency from 12s to under 2s by optimizing complex MySQL/PostgreSQL database queries.",
+                        "Ensured code stability through comprehensive PHPUnit testing and full-stack quality assurance."
+                    ]
+                },
+                {
+                    company: "VtimeTech Consulting Inc", role: "Mid PHP Developer", location: "Makati", period: "Jul 2023 - Apr 2025",
+                    bullets: [
+                        "Integrated multiple third-party API services establishing seamless two-way communication with payment processors and wallet systems.",
+                        "Developed transfer and seamless wallet functionality with secure transaction processing and real-time balance updates.",
+                        "Managed backend development for both legacy system maintenance and new feature implementations using Laravel.",
+                        "Developed test suites using PHPUnit and Laravel Dusk for unit tests, integration tests, and end-to-end browser testing.",
+                        "Resolved critical production issues directly via live server access, maintaining system stability and uptime.",
+                        "Utilized Docker for containerized development environments ensuring consistent setups across the development team."
+                    ]
+                },
+                {
+                    company: "Blue Aurora Solutions Inc", role: "Software Developer", location: "Makati", period: "Jun 2022 - Jul 2023",
+                    bullets: [
+                        "Managed full-stack development using Laravel and Vue.js for e-commerce platform serving three countries (Philippines, Thailand, Vietnam).",
+                        "Created RESTful and GraphQL API endpoints consumed by web and mobile applications, enabling seamless frontend-backend integration.",
+                        "Implemented payment gateway integrations including ShopeePay and Lalamove across multiple countries with proper localization and currency handling.",
+                        "Maintained and enhanced existing payment methods (PayPal, GCash, GrabPay, VNPay, ZaloPay, eGHL) for mobile API endpoints, ensuring transaction reliability.",
+                        "Developed fully functional attendance system for company employees with time tracking, leave management, and reporting features.",
+                        "Created assembly tool web application to manage order processing in batches, streamlining fulfillment operations.",
+                        "Built Riders Portal web application to manage dispatched riders with real-time tracking and delivery assignment."
+                    ]
+                },
+                {
+                    company: "Blue Aurora Solutions Inc", role: "Full-stack Developer Intern", location: "Makati", period: "Mar 2022 - May 2022",
+                    bullets: [
+                        "Performed full-stack development using Laravel and Vue.js, contributing to both frontend and backend features.",
+                        "Applied fixes and enhancements to existing and new REST API endpoints, ensuring code quality and functionality.",
+                        "Collaborated with senior developers in code reviews, debugging sessions, and agile development workflows."
+                    ]
+                },
+                {
+                    company: "iThinkWeb Corporation", role: "Backend Developer", location: "Pasig City (Remote)", period: "Jul 2021 - Jan 2022",
+                    bullets: [
+                        "Performed full-stack development using Laravel and Vue.js, contributing to both frontend and backend features.",
+                        "Applied fixes and enhancements to existing and new REST API endpoints, ensuring code quality and functionality.",
+                        "Collaborated with senior developers in code reviews, debugging sessions, and agile development workflows."
+                    ]
+                },
+                {
+                    company: "ReadyMaid Cleaning Services", role: "Full-stack Web Developer", location: "Makati", period: "Mar 2020 - Jul 2021",
+                    bullets: [
+                        "Built and maintained complete booking management system independently using PHP and Laravel framework.",
+                        "Developed complex REST APIs consumed by frontend interfaces for service scheduling, customer management, and payment processing.",
+                        "Handled full system lifecycle including architecture design, development, deployment, and ongoing maintenance."
+                    ]
+                }
+            ]
+        };
+
+        /* ------------------------------------------------------------
+           State + persistence
+           ------------------------------------------------------------ */
+        var state = load();
+        var mode = "preview"; // "preview" | "edit"
+
+        function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+        function load() {
+            try {
+                var raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) { /* ignore corrupt storage */ }
+            return clone(DEFAULT_DATA);
+        }
+
+        function save() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+            catch (e) { /* storage full / disabled — editing still works in-session */ }
+        }
+
+        /* ------------------------------------------------------------
+           Helpers
+           ------------------------------------------------------------ */
+        function esc(s) {
+            return String(s == null ? "" : s)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function el(html) {
+            var t = document.createElement("template");
+            t.innerHTML = html.trim();
+            return t.content.firstChild;
+        }
+
+        var toastTimer;
+        function toast(msg) {
+            var t = document.getElementById("toast");
+            t.textContent = msg;
+            t.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () { t.classList.remove("show"); }, 1800);
+        }
+
+        /* ------------------------------------------------------------
+           Preview renderer  (clean document — also used for export)
+           ------------------------------------------------------------ */
+        function contactHTML() {
+            var c = state.contact;
+            var parts = [];
+            if (c.email) parts.push('<a href="mailto:' + esc(c.email) + '">' + esc(c.email) + '</a>');
+            if (c.github) parts.push('<a href="' + esc(c.github) + '" target="_blank" rel="noopener">Github</a>');
+            if (c.linkedin) parts.push('<a href="' + esc(c.linkedin) + '" target="_blank" rel="noopener">LinkedIn</a>');
+            if (c.phone) parts.push(esc(c.phone));
+            if (c.website) parts.push('<a href="' + esc(c.website) + '" target="_blank" rel="noopener">' + esc(c.website) + '</a>');
+            return parts.join(" &nbsp;|&nbsp; ");
+        }
+
+        function renderPreview() {
+            var h = "";
+            h += '<h1 class="cv-name">' + esc(state.name) + '</h1>';
+            h += '<div class="cv-contact">' + contactHTML() + '</div>';
+
+            // Education
+            if (state.education.length) {
+                h += '<div class="cv-section"><h2 class="cv-section-title">Education</h2>';
+                state.education.forEach(function (e) {
+                    h += '<div class="edu-row"><span class="label">' + esc(e.school) + '</span>';
+                    if (e.detail) h += ' &nbsp;—&nbsp; ' + esc(e.detail);
+                    h += '</div>';
+                });
+                h += '</div>';
+            }
+
+            // Skills
+            if (state.skills.length) {
+                h += '<div class="cv-section"><h2 class="cv-section-title">Technical Skills</h2>';
+                state.skills.forEach(function (s) {
+                    h += '<div class="skill-row"><span class="label">' + esc(s.label) + '</span> - ' + esc(s.items) + '</div>';
+                });
+                h += '</div>';
+            }
+
+            // Experience
+            if (state.experience.length) {
+                h += '<div class="cv-section"><h2 class="cv-section-title">Work Experience</h2>';
+                state.experience.forEach(function (j) {
+                    h += '<div class="job"><div class="job-head"><div class="job-title">';
+                    h += '<span class="company">' + esc(j.company) + '</span>';
+                    if (j.role) h += ' - <span class="role">' + esc(j.role) + '</span>';
+                    if (j.location) h += ' <span class="role">| ' + esc(j.location) + '</span>';
+                    h += '</div><div class="job-period">' + esc(j.period) + '</div></div>';
+                    if (j.bullets.length) {
+                        h += '<ul>';
+                        j.bullets.forEach(function (b) { if (b.trim()) h += '<li>' + esc(b) + '</li>'; });
+                        h += '</ul>';
+                    }
+                    h += '</div>';
+                });
+                h += '</div>';
+            }
+
+            // Wrap in a table so the thead/tfoot spacers repeat on every printed
+            // page, giving continuation pages a top/bottom margin (see print CSS).
+            document.getElementById("preview").innerHTML =
+                '<table class="sheet">' +
+                '<thead><tr><td><div class="page-space"></div></td></tr></thead>' +
+                '<tbody><tr><td>' + h + '</td></tr></tbody>' +
+                '<tfoot><tr><td><div class="page-space"></div></td></tr></tfoot>' +
+                '</table>';
+        }
+
+        /* ------------------------------------------------------------
+           Editor renderer  (forms with add / delete)
+           ------------------------------------------------------------ */
+        function input(section, field, value, label, idx) {
+            var attrs = 'data-section="' + section + '" data-field="' + field + '"';
+            if (idx != null) attrs += ' data-index="' + idx + '"';
+            return '<div class="field"><label>' + esc(label) + '</label>' +
+                '<input type="text" ' + attrs + ' value="' + esc(value) + '"></div>';
+        }
+
+        // Reorder (↑ / ↓) + delete controls for a list entry.
+        function entryControls(kind, i, total) {
+            var up = '<button class="icon-btn move" data-action="move-' + kind + '-up" data-index="' + i +
+                '" title="Move up"' + (i === 0 ? ' disabled' : '') + '>&#8593;</button>';
+            var down = '<button class="icon-btn move" data-action="move-' + kind + '-down" data-index="' + i +
+                '" title="Move down"' + (i === total - 1 ? ' disabled' : '') + '>&#8595;</button>';
+            var del = '<button class="icon-btn" data-action="del-' + kind + '" data-index="' + i +
+                '" title="Delete">&#10005;</button>';
+            return '<span class="entry-controls">' + up + down + del + '</span>';
+        }
+
+        // Swap element i with its neighbour in the given direction (-1 up, +1 down).
+        function move(arr, i, dir) {
+            var j = i + dir;
+            if (j < 0 || j >= arr.length) return;
+            var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+        }
+
+        function renderEditor() {
+            var h = "";
+            var c = state.contact;
+
+            // Personal
+            h += '<div class="card"><h3 class="card-title">Personal Details</h3>';
+            h += input("name", "name", state.name, "Full Name");
+            h += '<div class="grid-2">';
+            h += input("contact", "email", c.email, "Email");
+            h += input("contact", "phone", c.phone, "Phone");
+            h += input("contact", "github", c.github, "GitHub URL");
+            h += input("contact", "linkedin", c.linkedin, "LinkedIn URL");
+            h += '</div>';
+            h += input("contact", "website", c.website, "Website");
+            h += '</div>';
+
+            // Education
+            h += '<div class="card"><h3 class="card-title">Education</h3>';
+            state.education.forEach(function (e, i) {
+                h += '<div class="entry"><div class="entry-head"><span class="tag">Entry ' + (i + 1) + '</span>' +
+                    entryControls("edu", i, state.education.length) + '</div>';
+                h += input("education", "school", e.school, "School / Degree", i);
+                h += input("education", "detail", e.detail, "Detail", i);
+                h += '</div>';
+            });
+            h += '<button class="add-btn block" data-action="add-edu">+ Add education</button></div>';
+
+            // Skills
+            h += '<div class="card"><h3 class="card-title">Technical Skills</h3>';
+            state.skills.forEach(function (s, i) {
+                h += '<div class="entry"><div class="entry-head"><span class="tag">' + esc(s.label || "Skill") + '</span>' +
+                    entryControls("skill", i, state.skills.length) + '</div>';
+                h += input("skills", "label", s.label, "Category", i);
+                h += '<div class="field"><label>Items (comma separated)</label>' +
+                    '<textarea data-section="skills" data-field="items" data-index="' + i + '" rows="2">' + esc(s.items) + '</textarea></div>';
+                h += '</div>';
+            });
+            h += '<button class="add-btn block" data-action="add-skill">+ Add skill category</button></div>';
+
+            // Experience
+            h += '<div class="card"><h3 class="card-title">Work Experience</h3>';
+            state.experience.forEach(function (j, i) {
+                h += '<div class="entry"><div class="entry-head"><span class="tag">' + esc(j.company || "Company") + '</span>' +
+                    entryControls("job", i, state.experience.length) + '</div>';
+                h += '<div class="grid-2">';
+                h += input("experience", "company", j.company, "Company", i);
+                h += input("experience", "role", j.role, "Role", i);
+                h += input("experience", "location", j.location, "Location", i);
+                h += input("experience", "period", j.period, "Period", i);
+                h += '</div>';
+                h += '<div class="field"><label>Responsibilities</label>';
+                j.bullets.forEach(function (b, bi) {
+                    h += '<div class="bullet-row">' +
+                        '<textarea data-section="bullet" data-index="' + i + '" data-bindex="' + bi + '" rows="2">' + esc(b) + '</textarea>' +
+                        '<span class="entry-controls">' +
+                        '<button class="icon-btn move" data-action="move-bullet-up" data-index="' + i + '" data-bindex="' + bi + '" title="Move up"' + (bi === 0 ? ' disabled' : '') + '>&#8593;</button>' +
+                        '<button class="icon-btn move" data-action="move-bullet-down" data-index="' + i + '" data-bindex="' + bi + '" title="Move down"' + (bi === j.bullets.length - 1 ? ' disabled' : '') + '>&#8595;</button>' +
+                        '<button class="icon-btn" data-action="del-bullet" data-index="' + i + '" data-bindex="' + bi + '" title="Delete">&#10005;</button>' +
+                        '</span></div>';
+                });
+                h += '<button class="add-btn" data-action="add-bullet" data-index="' + i + '">+ Add bullet</button>';
+                h += '</div></div>';
+            });
+            h += '<button class="add-btn block" data-action="add-job">+ Add work experience</button></div>';
+
+            document.getElementById("editor").innerHTML = h;
+        }
+
+        /* ------------------------------------------------------------
+           Editor events  (delegated)
+           ------------------------------------------------------------ */
+        var editorEl = document.getElementById("editor");
+
+        editorEl.addEventListener("input", function (ev) {
+            var t = ev.target;
+            var sec = t.dataset.section;
+            if (!sec) return;
+            var idx = t.dataset.index != null ? parseInt(t.dataset.index, 10) : null;
+
+            if (sec === "name") { state.name = t.value; }
+            else if (sec === "contact") { state.contact[t.dataset.field] = t.value; }
+            else if (sec === "education") { state.education[idx][t.dataset.field] = t.value; }
+            else if (sec === "skills") { state.skills[idx][t.dataset.field] = t.value; }
+            else if (sec === "experience") { state.experience[idx][t.dataset.field] = t.value; }
+            else if (sec === "bullet") { state.experience[idx].bullets[parseInt(t.dataset.bindex, 10)] = t.value; }
+            save();
+        });
+
+        editorEl.addEventListener("click", function (ev) {
+            var btn = ev.target.closest("[data-action]");
+            if (!btn) return;
+            var action = btn.dataset.action;
+            var idx = btn.dataset.index != null ? parseInt(btn.dataset.index, 10) : null;
+
+            switch (action) {
+                case "add-edu": state.education.push({ school: "", detail: "" }); break;
+                case "del-edu": state.education.splice(idx, 1); break;
+                case "add-skill": state.skills.push({ label: "New Category", items: "" }); break;
+                case "del-skill": state.skills.splice(idx, 1); break;
+                case "add-job":
+                    state.experience.push({ company: "New Company", role: "", location: "", period: "", bullets: [""] });
+                    break;
+                case "del-job": state.experience.splice(idx, 1); break;
+                case "add-bullet": state.experience[idx].bullets.push(""); break;
+                case "del-bullet": state.experience[idx].bullets.splice(parseInt(btn.dataset.bindex, 10), 1); break;
+
+                case "move-edu-up": move(state.education, idx, -1); break;
+                case "move-edu-down": move(state.education, idx, 1); break;
+                case "move-skill-up": move(state.skills, idx, -1); break;
+                case "move-skill-down": move(state.skills, idx, 1); break;
+                case "move-job-up": move(state.experience, idx, -1); break;
+                case "move-job-down": move(state.experience, idx, 1); break;
+                case "move-bullet-up": move(state.experience[idx].bullets, parseInt(btn.dataset.bindex, 10), -1); break;
+                case "move-bullet-down": move(state.experience[idx].bullets, parseInt(btn.dataset.bindex, 10), 1); break;
+
+                default: return;
+            }
+            save();
+            renderEditor();
+        });
+
+        /* ------------------------------------------------------------
+           Mode switching
+           ------------------------------------------------------------ */
+        function setMode(next) {
+            mode = next;
+            var isEdit = mode === "edit";
+            document.getElementById("preview").hidden = isEdit;
+            document.getElementById("editor").hidden = !isEdit;
+            document.getElementById("tab-edit").classList.toggle("active", isEdit);
+            document.getElementById("tab-preview").classList.toggle("active", !isEdit);
+            if (isEdit) renderEditor(); else renderPreview();
+        }
+
+        document.getElementById("tab-preview").addEventListener("click", function () { setMode("preview"); });
+        document.getElementById("tab-edit").addEventListener("click", function () { setMode("edit"); });
+
+        /* ------------------------------------------------------------
+           Export — PDF (native print)
+           ------------------------------------------------------------ */
+        document.getElementById("export-pdf").addEventListener("click", function () {
+            if (mode !== "preview") setMode("preview");
+            setTimeout(function () { window.print(); }, 60);
+        });
+
+        /* ------------------------------------------------------------
+           Export — Word (.docx)
+
+           Builds a genuine OOXML .docx (a ZIP of XML parts) in the browser
+           with no dependencies, so Microsoft Word and Pages open it cleanly
+           instead of the "file is corrupted" warning you get from the old
+           HTML-renamed-to-.doc trick.
+           ------------------------------------------------------------ */
+        var crcTable = (function () {
+            var t = [], c, n, k;
+            for (n = 0; n < 256; n++) {
+                c = n;
+                for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                t[n] = c >>> 0;
+            }
+            return t;
+        })();
+        function crc32(bytes) {
+            var c = 0xFFFFFFFF;
+            for (var i = 0; i < bytes.length; i++) c = crcTable[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        // Minimal ZIP writer (STORED / no compression) → Blob.
+        function zipStore(files) {
+            var enc = new TextEncoder();
+            var parts = [], central = [], offset = 0;
+            function u16(n) { return [n & 0xFF, (n >>> 8) & 0xFF]; }
+            function u32(n) { return [n & 0xFF, (n >>> 8) & 0xFF, (n >>> 16) & 0xFF, (n >>> 24) & 0xFF]; }
+            files.forEach(function (f) {
+                var name = enc.encode(f.name), data = f.bytes, crc = crc32(data);
+                var local = new Uint8Array([].concat(
+                    u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+                    u32(crc), u32(data.length), u32(data.length), u16(name.length), u16(0)));
+                parts.push(local, name, data);
+                central.push({ name: name, crc: crc, size: data.length, offset: offset });
+                offset += local.length + name.length + data.length;
+            });
+            var cdStart = offset, cd = [];
+            central.forEach(function (c) {
+                var rec = new Uint8Array([].concat(
+                    u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+                    u32(c.crc), u32(c.size), u32(c.size),
+                    u16(c.name.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.offset)));
+                cd.push(rec, c.name);
+                offset += rec.length + c.name.length;
+            });
+            var end = new Uint8Array([].concat(
+                u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length),
+                u32(offset - cdStart), u32(cdStart), u16(0)));
+            return new Blob(parts.concat(cd, [end]),
+                { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+        }
+
+        // XML escape (OOXML also needs the apostrophe escaped).
+        function xmlEsc(s) {
+            return String(s == null ? "" : s)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+        }
+        // One run of text with optional formatting. size is in half-points.
+        function wRun(text, o) {
+            o = o || {};
+            var p = "";
+            if (o.bold) p += "<w:b/>";
+            if (o.italic) p += "<w:i/>";
+            if (o.underline) p += '<w:u w:val="single"/>';
+            if (o.caps) p += "<w:caps/>";
+            if (o.size) p += '<w:sz w:val="' + o.size + '"/>';
+            if (o.color) p += '<w:color w:val="' + o.color + '"/>';
+            return "<w:r>" + (p ? "<w:rPr>" + p + "</w:rPr>" : "") +
+                '<w:t xml:space="preserve">' + xmlEsc(text) + "</w:t></w:r>";
+        }
+        // A tab character — used to push the following run to a tab stop.
+        function wTab() { return "<w:r><w:tab/></w:r>"; }
+        // One paragraph. Spacing/indent values are in twips.
+        function wPara(runs, o) {
+            o = o || {};
+            var pr = "";
+            if (o.rightTabAt) pr += '<w:tabs><w:tab w:val="right" w:pos="' + o.rightTabAt + '"/></w:tabs>';
+            pr += '<w:spacing w:after="' + (o.after != null ? o.after : 60) + '"' +
+                (o.before ? ' w:before="' + o.before + '"' : "") + '/>';
+            if (o.border) pr += '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr>';
+            if (o.indent) pr += '<w:ind w:left="' + o.indent + '"/>';
+            return "<w:p><w:pPr>" + pr + "</w:pPr>" + runs.join("") + "</w:p>";
+        }
+
+        function buildDocumentXml() {
+            var ACCENT = "15803D", INK = "1F2937", SOFT = "4B5563", MUTED = "374151", b = "";
+            // Usable text width = A4 width (11906) minus left+right margins (1134×2).
+            var USABLE = 9638;
+
+            b += wPara([wRun(state.name, { bold: true, caps: true, size: 40, color: INK })], { after: 30 });
+
+            // Contact line: links coloured + underlined like the preview, plain
+            // items in grey, separated by " | ".
+            var c = state.contact, cp = [];
+            function link(t) { return wRun(t, { size: 20, color: ACCENT, underline: true }); }
+            function plain(t) { return wRun(t, { size: 20, color: SOFT }); }
+            if (c.email) cp.push(link(c.email));
+            if (c.github) cp.push(link("Github"));
+            if (c.linkedin) cp.push(link("LinkedIn"));
+            if (c.phone) cp.push(plain(c.phone));
+            if (c.website) cp.push(link(c.website));
+            var contactRuns = [];
+            cp.forEach(function (r, i) { if (i) contactRuns.push(plain("  |  ")); contactRuns.push(r); });
+            b += wPara(contactRuns, { after: 160 });
+
+            function title(t) {
+                return wPara([wRun(t, { bold: true, caps: true, size: 24, color: INK })],
+                    { after: 100, before: 160, border: true });
+            }
+
+            if (state.education.length) {
+                b += title("Education");
+                state.education.forEach(function (e) {
+                    var r = [wRun(e.school, { bold: true, color: ACCENT, size: 21 })];
+                    if (e.detail) r.push(wRun("  —  " + e.detail, { size: 21, color: INK }));
+                    b += wPara(r, { after: 40 });
+                });
+            }
+
+            if (state.skills.length) {
+                b += title("Technical Skills");
+                state.skills.forEach(function (s) {
+                    b += wPara([
+                        wRun(s.label + " ", { bold: true, color: ACCENT, size: 21 }),
+                        wRun("- " + s.items, { size: 21, color: INK })
+                    ], { after: 40 });
+                });
+            }
+
+            if (state.experience.length) {
+                b += title("Work Experience");
+                state.experience.forEach(function (j) {
+                    var h = [wRun(j.company, { bold: true, color: ACCENT, size: 22 })];
+                    if (j.role) h.push(wRun(" - " + j.role, { italic: true, size: 22, color: INK }));
+                    if (j.location) h.push(wRun(" | " + j.location, { italic: true, size: 22, color: INK }));
+                    // Right-align the period with a right tab stop (matches preview).
+                    if (j.period) { h.push(wTab()); h.push(wRun(j.period, { italic: true, bold: true, size: 20, color: SOFT })); }
+                    b += wPara(h, { after: 30, before: 120, rightTabAt: USABLE });
+                    j.bullets.forEach(function (x) {
+                        if (x.trim()) b += wPara([wRun("•  " + x, { size: 21, color: MUTED })], { after: 30, indent: 260 });
+                    });
+                });
+            }
+
+            var sect = '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>' +
+                '<w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>';
+            return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' +
+                b + sect + '</w:body></w:document>';
+        }
+
+        // Document-wide defaults (font + base size + line spacing) so the
+        // .docx renders in the same sans-serif look as the on-screen preview.
+        function buildStylesXml() {
+            return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults>' +
+                '<w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>' +
+                '<w:sz w:val="21"/><w:szCs w:val="21"/><w:color w:val="1F2937"/></w:rPr></w:rPrDefault>' +
+                '<w:pPrDefault><w:pPr><w:spacing w:after="60" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault>' +
+                '</w:docDefaults></w:styles>';
+        }
+
+        document.getElementById("export-word").addEventListener("click", function () {
+            var enc = new TextEncoder();
+            var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+                '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+                '<Default Extension="xml" ContentType="application/xml"/>' +
+                '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+                '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+                '</Types>';
+            var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>' +
+                '</Relationships>';
+            var docRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+                '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+                '</Relationships>';
+            var blob = zipStore([
+                { name: "[Content_Types].xml", bytes: enc.encode(contentTypes) },
+                { name: "_rels/.rels", bytes: enc.encode(rels) },
+                { name: "word/_rels/document.xml.rels", bytes: enc.encode(docRels) },
+                { name: "word/document.xml", bytes: enc.encode(buildDocumentXml()) },
+                { name: "word/styles.xml", bytes: enc.encode(buildStylesXml()) }
+            ]);
+            downloadBlob(blob, slug(state.name) + "_CV.docx");
+            toast("Word document (.docx) downloaded");
+        });
+
+        function slug(s) {
+            return String(s).trim().replace(/\s+/g, "_").replace(/[^\w-]/g, "") || "CV";
+        }
+
+        function downloadBlob(blob, filename) {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        /* ------------------------------------------------------------
+           Reset
+           ------------------------------------------------------------ */
+        document.getElementById("reset").addEventListener("click", function () {
+            if (!confirm("Reset the CV to its original content? Your local edits will be lost.")) return;
+            state = clone(DEFAULT_DATA);
+            save();
+            setMode(mode); // re-render current view
+            toast("Reset to original");
+        });
+
+        /* ------------------------------------------------------------
+           Boot
+           ------------------------------------------------------------ */
+        renderPreview();
+    })();
+    </script>
+</body>
+
+</html>
